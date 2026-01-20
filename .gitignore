@@ -1,0 +1,15 @@
+# Personal genome data - DO NOT COMMIT
+genome-data.json
+known-snps.json
+genetic_profile_*.md
+*.txt
+
+# Dependencies
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Genome Explorer - Jesse Ghansah</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-tertiary: #1a1a25;
+      --text: #e0e0e0;
+      --text-dim: #888;
+      --accent: #6366f1;
+      --accent-dim: #4f46e5;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #2a2a3a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      font-size: 1.5rem;
+    }
+
+    .logo h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .logo span {
+      color: var(--text-dim);
+      font-size: 0.875rem;
+    }
+
+    nav {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    nav button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.875rem;
+    }
+
+    nav button:hover {
+      background: var(--bg-tertiary);
+    }
+
+    nav button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Dashboard */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .stat-card h3 {
+      color: var(--text-dim);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-card .subtitle {
+      color: var(--text-dim);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+    }
+
+    /* Search */
+    .search-container {
+      position: relative;
+      margin-bottom: 2rem;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 1rem 1.5rem;
+      font-size: 1.125rem;
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    /* Tables */
+    .table-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg-tertiary);
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr:hover {
+      background: var(--bg-tertiary);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .rsid {
+      font-family: monospace;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .rsid:hover {
+      text-decoration: underline;
+    }
+
+    .genotype {
+      font-family: monospace;
+      font-weight: 600;
+      font-size: 1.125rem;
+    }
+
+    .chromosome {
+      background: var(--bg-tertiary);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.875rem;
+    }
+
+    .category-badge {
+      background: var(--accent-dim);
+      color: white;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .interpretation {
+      max-width: 300px;
+      font-size: 0.875rem;
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    select {
+      padding: 0.5rem 1rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* SNP Detail Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      font-family: monospace;
+      color: var(--accent);
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      color: var(--text-dim);
+    }
+
+    .detail-value {
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .interpretation-box {
+      background: var(--bg-tertiary);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+
+    .interpretation-box h4 {
+      margin-bottom: 0.5rem;
+      color: var(--accent);
+    }
+
+    /* Chromosome Browser */
+    .chromosome-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .chr-btn {
+      padding: 0.5rem 1rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: all 0.2s;
+    }
+
+    .chr-btn:hover {
+      background: var(--bg-tertiary);
+    }
+
+    .chr-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .chr-stats {
+      color: var(--text-dim);
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .pagination button {
+      padding: 0.5rem 1rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .pagination button:hover:not(:disabled) {
+      background: var(--bg-tertiary);
+    }
+
+    .pagination button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Risk indicators */
+    .risk-low { color: var(--success); }
+    .risk-medium { color: var(--warning); }
+    .risk-high { color: var(--danger); }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-dim);
+    }
+
+    .empty-state h3 {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-dim);
+    }
+
+    /* Quick lookup */
+    .quick-lookup {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .quick-lookup h3 {
+      margin-bottom: 1rem;
+    }
+
+    .quick-lookup-form {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .quick-lookup-form input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+    }
+
+    .quick-lookup-form button {
+      padding: 0.75rem 1.5rem;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .quick-lookup-form button:hover {
+      background: var(--accent-dim);
+    }
+
+    /* Known SNPs grid */
+    .known-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 1rem;
+    }
+
+    .known-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .known-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .known-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+    }
+
+    .known-card-rsid {
+      font-family: monospace;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    .known-card-genotype {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 1.25rem;
+      background: var(--bg-tertiary);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+    }
+
+    .known-card-gene {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .known-card-desc {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+      margin-bottom: 0.75rem;
+    }
+
+    .known-card-interp {
+      font-size: 0.875rem;
+      padding: 0.75rem;
+      background: var(--bg-tertiary);
+      border-radius: 6px;
+      border-left: 3px solid var(--accent);
+    }
+
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      nav {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .quick-lookup-form {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <span class="logo-icon">🧬</span>
+      <div>
+        <h1>Genome Explorer</h1>
+        <span>Jesse Ghansah | 23andMe v5</span>
+      </div>
+    </div>
+    <nav>
+      <button class="active" data-view="dashboard">Dashboard</button>
+      <button data-view="search">Search</button>
+      <button data-view="known">Known SNPs</button>
+      <button data-view="chromosome">Chromosome Browser</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Dashboard View -->
+    <div id="dashboard" class="view active">
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card">
+          <h3>Total SNPs</h3>
+          <div class="value" id="total-snps">-</div>
+          <div class="subtitle">genotyped variants</div>
+        </div>
+        <div class="stat-card">
+          <h3>Known SNPs</h3>
+          <div class="value" id="known-count">-</div>
+          <div class="subtitle">with interpretations</div>
+        </div>
+        <div class="stat-card">
+          <h3>Chromosomes</h3>
+          <div class="value" id="chr-count">-</div>
+          <div class="subtitle">including X, Y, MT</div>
+        </div>
+        <div class="stat-card">
+          <h3>Categories</h3>
+          <div class="value" id="cat-count">-</div>
+          <div class="subtitle">trait categories</div>
+        </div>
+      </div>
+
+      <div class="quick-lookup">
+        <h3>Quick SNP Lookup</h3>
+        <div class="quick-lookup-form">
+          <input type="text" id="quick-rsid" placeholder="Enter rsID (e.g., rs1815739)" />
+          <button onclick="quickLookup()">Look Up</button>
+        </div>
+      </div>
+
+      <h2 style="margin-bottom: 1rem;">Your Key Genetic Insights</h2>
+      <div class="known-grid" id="dashboard-known"></div>
+    </div>
+
+    <!-- Search View -->
+    <div id="search" class="view">
+      <div class="search-container">
+        <input
+          type="text"
+          class="search-input"
+          id="search-input"
+          placeholder="Search by rsID (e.g., rs1815739, rs762551...)"
+        />
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>rsID</th>
+              <th>Chr</th>
+              <th>Position</th>
+              <th>Genotype</th>
+              <th>Gene</th>
+              <th>Category</th>
+            </tr>
+          </thead>
+          <tbody id="search-results">
+            <tr>
+              <td colspan="6" class="empty-state">
+                <h3>Start typing to search</h3>
+                <p>Search through 600,000+ SNPs by rsID</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Known SNPs View -->
+    <div id="known" class="view">
+      <div class="filters">
+        <select id="category-filter">
+          <option value="all">All Categories</option>
+        </select>
+      </div>
+      <div class="known-grid" id="known-grid"></div>
+    </div>
+
+    <!-- Chromosome Browser View -->
+    <div id="chromosome" class="view">
+      <div class="chromosome-selector" id="chr-selector"></div>
+      <div class="chr-stats" id="chr-stats"></div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>rsID</th>
+              <th>Position</th>
+              <th>Genotype</th>
+              <th>Known Info</th>
+            </tr>
+          </thead>
+          <tbody id="chr-results"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="chr-pagination"></div>
+    </div>
+  </main>
+
+  <!-- SNP Detail Modal -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-rsid">rs0000000</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let stats = null;
+    let knownSnps = [];
+    let currentChr = '1';
+    let chrPage = 0;
+    const CHR_PAGE_SIZE = 100;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadStats();
+      await loadKnownSnps();
+      setupNavigation();
+      setupSearch();
+      setupCategoryFilter();
+      renderDashboardKnown();
+    });
+
+    // Navigation
+    function setupNavigation() {
+      document.querySelectorAll('nav button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const view = btn.dataset.view;
+          document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(view).classList.add('active');
+
+          if (view === 'chromosome') {
+            renderChromosomeSelector();
+            loadChromosome(currentChr);
+          }
+        });
+      });
+    }
+
+    // Load stats
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        stats = await res.json();
+
+        document.getElementById('total-snps').textContent = stats.totalSnps?.toLocaleString() || '-';
+        document.getElementById('known-count').textContent = stats.knownSnps?.toLocaleString() || '-';
+        document.getElementById('chr-count').textContent = Object.keys(stats.chromosomes || {}).length;
+        document.getElementById('cat-count').textContent = stats.categories?.length || '-';
+      } catch (err) {
+        console.error('Failed to load stats:', err);
+      }
+    }
+
+    // Load known SNPs
+    async function loadKnownSnps(category = 'all') {
+      try {
+        const url = category === 'all'
+          ? '/api/known-snps'
+          : `/api/known-snps?category=${encodeURIComponent(category)}`;
+        const res = await fetch(url);
+        knownSnps = await res.json();
+        renderKnownGrid();
+      } catch (err) {
+        console.error('Failed to load known SNPs:', err);
+      }
+    }
+
+    // Setup category filter
+    function setupCategoryFilter() {
+      const select = document.getElementById('category-filter');
+      if (stats?.categories) {
+        stats.categories.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          select.appendChild(opt);
+        });
+      }
+
+      select.addEventListener('change', () => {
+        loadKnownSnps(select.value);
+      });
+    }
+
+    // Render known SNPs grid
+    function renderKnownGrid() {
+      const grid = document.getElementById('known-grid');
+      grid.innerHTML = knownSnps.map(snp => `
+        <div class="known-card" onclick="showSnpDetail('${snp.rsid}')">
+          <div class="known-card-header">
+            <span class="known-card-rsid">${snp.rsid}</span>
+            <span class="known-card-genotype">${snp.genotype}</span>
+          </div>
+          <div class="known-card-gene">${snp.gene || 'Unknown gene'}</div>
+          <div class="known-card-desc">${snp.description || ''}</div>
+          <div class="known-card-interp">${snp.interpretation || 'No interpretation available'}</div>
+          <div style="margin-top: 0.5rem;">
+            <span class="category-badge">${snp.category || 'Uncategorized'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Render dashboard known (top insights)
+    function renderDashboardKnown() {
+      const grid = document.getElementById('dashboard-known');
+      const highlights = knownSnps.slice(0, 12);
+      grid.innerHTML = highlights.map(snp => `
+        <div class="known-card" onclick="showSnpDetail('${snp.rsid}')">
+          <div class="known-card-header">
+            <span class="known-card-rsid">${snp.rsid}</span>
+            <span class="known-card-genotype">${snp.genotype}</span>
+          </div>
+          <div class="known-card-gene">${snp.gene || 'Unknown gene'}</div>
+          <div class="known-card-desc">${snp.description || ''}</div>
+          <div class="known-card-interp">${snp.interpretation || 'No interpretation available'}</div>
+          <div style="margin-top: 0.5rem;">
+            <span class="category-badge">${snp.category || 'Uncategorized'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Search
+    function setupSearch() {
+      const input = document.getElementById('search-input');
+      let timeout;
+
+      input.addEventListener('input', () => {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => searchSnps(input.value), 300);
+      });
+    }
+
+    async function searchSnps(query) {
+      const tbody = document.getElementById('search-results');
+
+      if (!query || query.length < 2) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="empty-state">
+              <h3>Start typing to search</h3>
+              <p>Search through 600,000+ SNPs by rsID</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = '<tr><td colspan="6" class="loading">Searching...</td></tr>';
+
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&limit=100`);
+        const results = await res.json();
+
+        if (results.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="empty-state">
+                <h3>No results found</h3>
+                <p>Try a different rsID</p>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = results.map(snp => `
+          <tr>
+            <td><span class="rsid" onclick="showSnpDetail('${snp.rsid}')">${snp.rsid}</span></td>
+            <td><span class="chromosome">${snp.chr}</span></td>
+            <td>${snp.pos.toLocaleString()}</td>
+            <td><span class="genotype">${snp.genotype}</span></td>
+            <td>${snp.known?.gene || '-'}</td>
+            <td>${snp.known ? `<span class="category-badge">${snp.known.category}</span>` : '-'}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Error searching</td></tr>';
+      }
+    }
+
+    // Chromosome browser
+    function renderChromosomeSelector() {
+      const selector = document.getElementById('chr-selector');
+      if (!stats?.chromosomes) return;
+
+      const chrs = Object.keys(stats.chromosomes).sort((a, b) => {
+        const numA = parseInt(a) || (a === 'X' ? 23 : a === 'Y' ? 24 : 25);
+        const numB = parseInt(b) || (b === 'X' ? 23 : b === 'Y' ? 24 : 25);
+        return numA - numB;
+      });
+
+      selector.innerHTML = chrs.map(chr => `
+        <button class="chr-btn ${chr === currentChr ? 'active' : ''}" onclick="loadChromosome('${chr}')">
+          ${chr === 'MT' ? 'MT' : `Chr ${chr}`}
+        </button>
+      `).join('');
+    }
+
+    async function loadChromosome(chr) {
+      currentChr = chr;
+      chrPage = 0;
+
+      document.querySelectorAll('.chr-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.includes(chr) || btn.textContent === chr);
+      });
+
+      await loadChromosomePage();
+    }
+
+    async function loadChromosomePage() {
+      const tbody = document.getElementById('chr-results');
+      const statsDiv = document.getElementById('chr-stats');
+      tbody.innerHTML = '<tr><td colspan="4" class="loading">Loading...</td></tr>';
+
+      try {
+        const start = chrPage * CHR_PAGE_SIZE;
+        const res = await fetch(`/api/chromosome?chr=${currentChr}&limit=${CHR_PAGE_SIZE}&start=0`);
+        const data = await res.json();
+
+        statsDiv.textContent = `Chromosome ${currentChr}: ${data.total.toLocaleString()} SNPs total, showing ${data.returned}`;
+
+        tbody.innerHTML = data.snps.map(snp => `
+          <tr>
+            <td><span class="rsid" onclick="showSnpDetail('${snp.rsid}')">${snp.rsid}</span></td>
+            <td>${snp.pos.toLocaleString()}</td>
+            <td><span class="genotype">${snp.genotype}</span></td>
+            <td>${snp.known ? `<strong>${snp.known.gene}</strong>: ${snp.known.interpretation}` : '-'}</td>
+          </tr>
+        `).join('');
+
+        renderChrPagination(data.total);
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Error loading chromosome data</td></tr>';
+      }
+    }
+
+    function renderChrPagination(total) {
+      const totalPages = Math.ceil(total / CHR_PAGE_SIZE);
+      const pagination = document.getElementById('chr-pagination');
+
+      pagination.innerHTML = `
+        <button onclick="chrPrev()" ${chrPage === 0 ? 'disabled' : ''}>Previous</button>
+        <span style="padding: 0.5rem 1rem;">Page ${chrPage + 1} of ${totalPages}</span>
+        <button onclick="chrNext(${totalPages})" ${chrPage >= totalPages - 1 ? 'disabled' : ''}>Next</button>
+      `;
+    }
+
+    function chrPrev() {
+      if (chrPage > 0) {
+        chrPage--;
+        loadChromosomePage();
+      }
+    }
+
+    function chrNext(totalPages) {
+      if (chrPage < totalPages - 1) {
+        chrPage++;
+        loadChromosomePage();
+      }
+    }
+
+    // SNP Detail Modal
+    async function showSnpDetail(rsid) {
+      const overlay = document.getElementById('modal-overlay');
+      const body = document.getElementById('modal-body');
+      document.getElementById('modal-rsid').textContent = rsid;
+
+      body.innerHTML = '<div class="loading">Loading...</div>';
+      overlay.classList.add('active');
+
+      try {
+        const res = await fetch(`/api/snp?rsid=${rsid}`);
+        const snp = await res.json();
+
+        let html = `
+          <div class="detail-row">
+            <span class="detail-label">Chromosome</span>
+            <span class="detail-value">${snp.chr}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Position</span>
+            <span class="detail-value">${snp.pos.toLocaleString()}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Your Genotype</span>
+            <span class="detail-value genotype" style="font-size: 1.5rem;">${snp.genotype}</span>
+          </div>
+        `;
+
+        if (snp.known) {
+          html += `
+            <div class="detail-row">
+              <span class="detail-label">Gene</span>
+              <span class="detail-value">${snp.known.gene}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Category</span>
+              <span class="detail-value"><span class="category-badge">${snp.known.category}</span></span>
+            </div>
+            <div class="interpretation-box">
+              <h4>Interpretation</h4>
+              <p>${snp.known.interpretation || snp.known.interpretations?.[snp.genotype] || 'No interpretation available'}</p>
+            </div>
+          `;
+
+          if (snp.known.description) {
+            html += `
+              <div class="interpretation-box" style="margin-top: 0.5rem;">
+                <h4>Description</h4>
+                <p>${snp.known.description}</p>
+              </div>
+            `;
+          }
+
+          if (snp.known.interpretations) {
+            html += `
+              <div class="interpretation-box" style="margin-top: 0.5rem;">
+                <h4>All Possible Genotypes</h4>
+                ${Object.entries(snp.known.interpretations).map(([geno, interp]) => `
+                  <div style="margin: 0.5rem 0; padding: 0.5rem; background: ${geno === snp.genotype ? 'var(--accent-dim)' : 'transparent'}; border-radius: 4px;">
+                    <strong>${geno}</strong>: ${interp}
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }
+        } else {
+          html += `
+            <div class="interpretation-box">
+              <h4>Unknown SNP</h4>
+              <p>This SNP is not in our curated database. You can look it up on:</p>
+              <p style="margin-top: 0.5rem;">
+                <a href="https://www.snpedia.com/index.php/${rsid}" target="_blank" style="color: var(--accent);">SNPedia</a> |
+                <a href="https://www.ncbi.nlm.nih.gov/snp/${rsid}" target="_blank" style="color: var(--accent);">dbSNP</a> |
+                <a href="https://www.ensembl.org/Homo_sapiens/Variation/Explore?v=${rsid}" target="_blank" style="color: var(--accent);">Ensembl</a>
+              </p>
+            </div>
+          `;
+        }
+
+        body.innerHTML = html;
+      } catch (err) {
+        body.innerHTML = '<div class="empty-state">Error loading SNP details</div>';
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('active');
+    }
+
+    // Close modal on overlay click
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    // Close modal on escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Quick lookup
+    function quickLookup() {
+      const rsid = document.getElementById('quick-rsid').value.trim();
+      if (rsid) {
+        showSnpDetail(rsid);
+      }
+    }
+
+    // Enter key for quick lookup
+    document.getElementById('quick-rsid').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') quickLookup();
+    });
+  </script>
+</body>
+</html>

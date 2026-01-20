@@ -1,0 +1,11 @@
+{
+  "name": "genome-explorer",
+  "version": "1.0.0",
+  "description": "Interactive 23andMe genome explorer",
+  "type": "module",
+  "scripts": {
+    "start": "bun run server.js",
+    "parse": "bun run parse-genome.js"
+  },
+  "dependencies": {}
+}
